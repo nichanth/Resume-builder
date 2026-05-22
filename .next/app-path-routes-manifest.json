@@ -1,0 +1,9 @@
+{
+  "/_not-found/page": "/_not-found",
+  "/builder/page": "/builder",
+  "/page": "/",
+  "/templates/page": "/templates",
+  "/editor/page": "/editor",
+  "/dashboard/page": "/dashboard",
+  "/api/chat/route": "/api/chat"
+}

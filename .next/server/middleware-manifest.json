@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "middleware": {
+    "/": {
+      "files": [
+        "server/edge-runtime-webpack.js",
+        "server/middleware.js"
+      ],
+      "name": "middleware",
+      "page": "/",
+      "matchers": [
+        {
+          "regexp": "^(?:\\/(_next\\/data\\/[^/]{1,}))?(?:\\/((?!_next\\/static|_next\\/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*))(\\.json|\\.rsc|\\.segments\\/.+\\.segment\\.rsc)?[\\/#\\?]?$",
+          "originalSource": "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"
+        }
+      ],
+      "wasm": [],
+      "assets": [],
+      "env": {
+        "__NEXT_BUILD_ID": "O3U-gE2OsLr_Pnpw1VOj2",
+        "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY": "p0xaHwCT3/k8VFWZk2s+9bB1yfXWBJ+WO2ZMD0Z7mk8=",
+        "__NEXT_PREVIEW_MODE_ID": "bd4269ce4395d2cd7b444bb4819590e2",
+        "__NEXT_PREVIEW_MODE_SIGNING_KEY": "da7fbaefcf37e9504cccc5254f114afdba26333fc2d60cdc47b3db3d0a79b55b",
+        "__NEXT_PREVIEW_MODE_ENCRYPTION_KEY": "703b6638438cad0a23b40c34fc58b0d9c69814f46cf31f14028769aab1099b67"
+      }
+    }
+  },
+  "functions": {
+    "/api/chat/route": {
+      "files": [
+        "server/server-reference-manifest.js",
+        "server/app/api/chat/route_client-reference-manifest.js",
+        "server/middleware-build-manifest.js",
+        "server/middleware-react-loadable-manifest.js",
+        "server/next-font-manifest.js",
+        "server/interception-route-rewrite-manifest.js",
+        "server/edge-runtime-webpack.js",
+        "server/app/api/chat/route.js"
+      ],
+      "name": "app/api/chat/route",
+      "page": "/api/chat/route",
+      "matchers": [
+        {
+          "regexp": "^/api/chat$",
+          "originalSource": "/api/chat"
+        }
+      ],
+      "wasm": [],
+      "assets": [],
+      "env": {
+        "__NEXT_BUILD_ID": "O3U-gE2OsLr_Pnpw1VOj2",
+        "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY": "p0xaHwCT3/k8VFWZk2s+9bB1yfXWBJ+WO2ZMD0Z7mk8=",
+        "__NEXT_PREVIEW_MODE_ID": "bd4269ce4395d2cd7b444bb4819590e2",
+        "__NEXT_PREVIEW_MODE_SIGNING_KEY": "da7fbaefcf37e9504cccc5254f114afdba26333fc2d60cdc47b3db3d0a79b55b",
+        "__NEXT_PREVIEW_MODE_ENCRYPTION_KEY": "703b6638438cad0a23b40c34fc58b0d9c69814f46cf31f14028769aab1099b67"
+      }
+    }
+  },
+  "sortedMiddleware": [
+    "/"
+  ]
+}

@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Profiles ──────────────────────────────────────────────────────────────
+// Mirrors auth.users from Supabase — created by a DB trigger on signup
+
+model Profile {
+  id               String   @id @db.Uuid
+  email            String   @unique
+  fullName         String?  @map("full_name")
+  avatarUrl        String?  @map("avatar_url")
+  plan             String   @default("free")   // 'free' | 'pro' | 'lifetime'
+  resumeCredits    Int      @default(1)         @map("resume_credits")
+  stripeCustomerId String?  @map("stripe_customer_id")
+  createdAt        DateTime @default(now())     @map("created_at")
+  updatedAt        DateTime @updatedAt          @map("updated_at")
+
+  resumes       Resume[]
+  chatSessions  ChatSession[]
+  transactions  Transaction[]
+  exports       Export[]
+  userTemplates UserTemplate[]
+
+  @@map("profiles")
+}
+
+// ─── Templates ─────────────────────────────────────────────────────────────
+
+model Template {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slug         String   @unique
+  category     String?                          // 'minimal' | 'creative' | 'executive' | 'technical'
+  thumbnailUrl String   @map("thumbnail_url")
+  previewUrl   String   @map("preview_url")
+  isPro        Boolean  @default(false)         @map("is_pro")
+  priceUsd     Decimal? @db.Decimal(10, 2)      @map("price_usd")
+  sortOrder    Int      @default(0)             @map("sort_order")
+  isActive     Boolean  @default(true)          @map("is_active")
+  createdAt    DateTime @default(now())         @map("created_at")
+
+  resumes       Resume[]
+  userTemplates UserTemplate[]
+
+  @@map("templates")
+}
+
+// ─── User-owned Pro Templates ───────────────────────────────────────────────
+
+model UserTemplate {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @db.Uuid @map("user_id")
+  templateId  String   @db.Uuid @map("template_id")
+  purchasedAt DateTime @default(now()) @map("purchased_at")
+
+  user     Profile  @relation(fields: [userId],     references: [id], onDelete: Cascade)
+  template Template @relation(fields: [templateId], references: [id])
+
+  @@unique([userId, templateId])
+  @@map("user_templates")
+}
+
+// ─── Resumes ────────────────────────────────────────────────────────────────
+
+model Resume {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @db.Uuid @map("user_id")
+  templateId       String?   @db.Uuid @map("template_id")
+  title            String    @default("My Resume")
+  status           String    @default("draft")  // 'draft' | 'generating' | 'ready' | 'exported'
+  generationNumber Int       @default(1)        @map("generation_number")
+  content          Json      @default("{}")
+  customizations   Json      @default("{}")
+  lastExportedAt   DateTime? @map("last_exported_at")
+  exportCount      Int       @default(0)        @map("export_count")
+  createdAt        DateTime  @default(now())    @map("created_at")
+  updatedAt        DateTime  @updatedAt         @map("updated_at")
+
+  user         Profile      @relation(fields: [userId],     references: [id], onDelete: Cascade)
+  template     Template?    @relation(fields: [templateId], references: [id])
+  chatSessions ChatSession[]
+  exports      Export[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("resumes")
+}
+
+// ─── Chat Sessions ──────────────────────────────────────────────────────────
+
+model ChatSession {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resumeId  String   @db.Uuid @map("resume_id")
+  userId    String   @db.Uuid @map("user_id")
+  status    String   @default("active")    // 'active' | 'completed' | 'abandoned'
+  phase     String   @default("personal")  // current data collection phase
+  createdAt DateTime @default(now())       @map("created_at")
+  updatedAt DateTime @updatedAt            @map("updated_at")
+
+  resume   Resume        @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user     Profile       @relation(fields: [userId],   references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([userId])
+  @@index([resumeId])
+  @@map("chat_sessions")
+}
+
+// ─── Chat Messages ──────────────────────────────────────────────────────────
+
+model ChatMessage {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId String   @db.Uuid @map("session_id")
+  role      String            // 'user' | 'assistant'
+  content   String
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("chat_messages")
+}
+
+// ─── Transactions ───────────────────────────────────────────────────────────
+
+model Transaction {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String   @db.Uuid @map("user_id")
+  type            String            // 'resume_generation' | 'template_unlock' | 'subscription'
+  amountUsd       Decimal? @db.Decimal(10, 2) @map("amount_usd")
+  stripePaymentId String?  @unique           @map("stripe_payment_id")
+  stripeSessionId String?  @map("stripe_session_id")
+  status          String   @default("pending")  // 'pending' | 'completed' | 'failed' | 'refunded'
+  metadata        Json     @default("{}")
+  createdAt       DateTime @default(now())      @map("created_at")
+
+  user Profile @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("transactions")
+}
+
+// ─── Exports ────────────────────────────────────────────────────────────────
+
+model Export {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resumeId  String    @db.Uuid @map("resume_id")
+  userId    String    @db.Uuid @map("user_id")
+  format    String             // 'pdf' | 'docx'
+  fileUrl   String    @map("file_url")
+  expiresAt DateTime? @map("expires_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  resume Resume  @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user   Profile @relation(fields: [userId],   references: [id])
+
+  @@index([resumeId])
+  @@index([userId])
+  @@map("exports")
+}
